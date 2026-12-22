@@ -144,6 +144,15 @@ The tests only see the answers of the Worker, so some of them prove less than fo
   [a bug in workerd](https://github.com/cloudflare/workerd/issues/7597).
 - Rust closes a socket that goes out of scope. The port calls `use { }`, as Kotlin has nothing like it.
 
+## Releasing
+
+Start the workflow "Release" on GitHub with a version. It runs all tests and builds the packages. With `publish`
+ticked it also signs and uploads them to Maven Central, as two deployments: the libraries and the Gradle plugin.
+Both only become public once they are confirmed on [central.sonatype.com](https://central.sonatype.com/publishing).
+
+It needs the repository secrets `MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `SIGNING_KEY` and
+`SIGNING_KEY_PASSWORD`.
+
 ## License
 
 Copyright 2026 worker-kt contributors. Licensed under the [Apache License 2.0](LICENSE), like workers-rs.

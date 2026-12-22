@@ -1,6 +1,6 @@
 plugins {
     kotlin("multiplatform")
-    `maven-publish`
+    id("com.vanniktech.maven.publish")
 }
 
 description = "Run Ktor applications on Cloudflare Workers"

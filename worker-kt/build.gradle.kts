@@ -1,7 +1,7 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
-    `maven-publish`
+    id("com.vanniktech.maven.publish")
 }
 
 description = "Write Cloudflare Workers in Kotlin"
