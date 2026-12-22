@@ -27,6 +27,8 @@ fun app() = routes {
 | `examples/d1-rest` | A REST API backed by D1. |
 | `examples/ktor` | JSON, authentication, streaming and WebSockets with Ktor. |
 | `integration-test` | A Worker that tests the bindings. |
+| `parity-test` | Runs the integration tests of workers-rs against a Kotlin port of their Worker. |
+| `templates/hello-world` | A project to start from. |
 
 ## Run an example
 
@@ -48,31 +50,18 @@ Until there is a release, publish to your local Maven repository first:
 ./gradlew -p gradle-plugin publishToMavenLocal
 ```
 
-`settings.gradle.kts`:
+Then copy [`templates/hello-world`](templates/hello-world) and run:
 
-```kotlin
-pluginManagement { repositories { mavenLocal(); gradlePluginPortal(); mavenCentral() } }
-dependencyResolutionManagement { repositories { mavenLocal(); mavenCentral() } }
+```sh
+npm install
+npm run dev
 ```
 
-`build.gradle.kts`:
+The code is in `src/jsMain/kotlin`. `build.gradle.kts` only needs the plugin, which adds the library:
 
 ```kotlin
 plugins { id("dev.gwunderlab.workerkt") version "0.1.0-SNAPSHOT" }
 ```
-
-`wrangler.jsonc`:
-
-```jsonc
-{
-  "name": "hello",
-  "main": "build/worker/index.mjs",
-  "compatibility_date": "2026-12-17",
-  "build": { "command": "./gradlew -q buildWorker", "watch_dir": "src" }
-}
-```
-
-The code goes to `src/jsMain/kotlin`.
 
 ## More than HTTP
 
@@ -107,7 +96,7 @@ fun app() = ktor {
 
 | | worker-kt |
 | --- | --- |
-| Handlers: fetch, scheduled, queue, email, TCP, UDP | Tested. Forwarding, replying to and rejecting emails is untested. |
+| Handlers: fetch, scheduled, queue, email, TCP, UDP | Tested. |
 | Router, CORS, forms, streams, cache, WebSockets, fetch | Tested |
 | D1, KV, R2, Queues | Tested |
 | Durable Objects: storage, SQL, alarms, transactions, hibernation, RPC | Tested |
@@ -115,9 +104,24 @@ fun app() = ktor {
 | Rate limiting, Secrets Store, sending email, version metadata, Analytics Engine | Tested with local simulations |
 | Tracing spans | The calls are tested, the recorded traces are not |
 | Workers AI, dispatch namespaces | Tested only against stand-ins, as they exist only remotely |
-| Hyperdrive | Credentials tested, `connect()` untested |
-| TCP sockets | Tested, except for `startTls()` and `handleAsNodeConnection()` |
-| Containers | Untested |
+| Hyperdrive | Credentials and `connect()` tested, not with a database |
+| TCP sockets, TLS, `node:net` servers | Tested |
+| Containers | Untested, as the tests need Docker |
 | `signal`, panic handling, Emscripten, wasm source maps | Not applicable, as they are about WebAssembly |
 | `http` and axum integration | Ktor takes that place |
-| Project templates | Missing |
+| Project templates | One, `templates/hello-world` |
+
+### Tested with the suite of workers-rs
+
+`parity-test/run.sh` downloads the integration tests of workers-rs at a fixed commit and runs them,
+unmodified, against a Kotlin port of the Worker they are written for. Of 174 tests, 170 pass and 4 are skipped
+by the suite itself: two need a container, two are disabled by its authors.
+
+Two of its 27 files are left out, because they are about WebAssembly: `panic.spec.ts` and `signal.spec.ts`.
+
+The tests only see the answers of the Worker, so some of them prove less than for Rust:
+
+- Checks inside the Worker are ported by hand. Those on how Rust converts `Option` values to JavaScript became
+  checks on how `null` is converted to JSON.
+- Where a test expects the debug output of a Rust type, the port formats its values that way.
+- Rust closes a socket that goes out of scope. The port calls `use { }`, as Kotlin has nothing like it.

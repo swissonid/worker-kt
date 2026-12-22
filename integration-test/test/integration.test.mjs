@@ -7,18 +7,41 @@ import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
+import { TLSSocket } from "node:tls";
 import { setTimeout as sleep } from "node:timers/promises";
 import WebSocket, { WebSocketServer } from "ws";
 
 const cwd = join(import.meta.dirname, "..");
 const wrangler = join(cwd, "node_modules/.bin/wrangler");
 const state = mkdtempSync(join(tmpdir(), "worker-kt-"));
-const env = { ...process.env, CI: "true", WRANGLER_SEND_METRICS: "false" };
+const [key, cert] = [join(state, "key.pem"), join(state, "cert.pem")];
+
+/** A TCP server on a free port. */
+const listen = async (onConnection) => {
+  const listener = createServer(onConnection);
+  await new Promise((resolve) => listener.listen(0, resolve));
+  listener.unref();
+  return listener.address().port;
+};
+const database = await listen((socket) => socket.on("data", (data) => socket.write(`result of ${data}`)));
+
+const env = {
+  ...process.env,
+  CI: "true",
+  WRANGLER_SEND_METRICS: "false",
+  NODE_EXTRA_CA_CERTS: cert,
+  CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE: `postgres://user:pass@localhost:${database}/shop?sslmode=disable`,
+};
 let server;
 let base;
 let log = "";
 
 before(async () => {
+  execFileSync(
+    "openssl",
+    ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost", "-addext", "extendedKeyUsage=serverAuth", "-addext", "basicConstraints=critical,CA:FALSE", "-keyout", key, "-out", cert],
+    { stdio: "ignore" },
+  );
   execFileSync(
     wrangler,
     ["secrets-store", "secret", "create", "store", "--name", "secret", "--value", "stored", "--scopes", "workers", "--persist-to", state],
@@ -221,4 +244,43 @@ test("incoming udp", async () => {
   }
 });
 
+test("tcp upgraded to tls", async () => {
+  const port = await listen((socket) =>
+    socket.once("data", (command) => {
+      assert.equal(command.toString(), "STARTTLS");
+      socket.write("go");
+      const secure = new TLSSocket(socket, { isServer: true, key: readFileSync(key), cert: readFileSync(cert) });
+      secure.on("data", (data) => secure.write(`tls ${data}`));
+    }),
+  );
+  assert.equal(await text(`/starttls/${port}`), "tls secret");
+});
+
+test("hyperdrive connection", async () => assert.equal(await text("/hyperdrive"), "result of query"));
+
+test("incoming tcp handled by node:net", async () => {
+  const socket = connect(8793, "127.0.0.1");
+  socket.write("hi");
+  const data = await new Promise((resolve, reject) => socket.once("data", resolve).once("error", reject));
+  assert.equal(data.toString(), "node hi");
+  socket.destroy();
+});
+
+test("answers to incoming email", async () => {
+  const deliver = async (to) => {
+    const body = `From: a@example.com\r\nTo: ${to}\r\nMessage-ID: <1@example.com>\r\nSubject: Hello\r\n\r\nHi\r\n`;
+    const url = `${base}/cdn-cgi/handler/email?format=json&from=a@example.com&to=${to}`;
+    return (await fetch(url, { method: "POST", body })).json();
+  };
+  const seen = JSON.stringify;
+  assert.match(seen(await deliver("reject@example.com")), /No thanks/);
+  const forwarded = seen(await deliver("forward@example.com"));
+  assert.match(forwarded, /other@example\.com/);
+  assert.match(forwarded, /x-a/);
+  assert.match(seen(await deliver("reply@example.com")), /Thank you/);
+  assert.match(seen(await deliver("reply-mime@example.com")), /Raw/);
+});
+
+// Only that spans nest. What gets recorded cannot be seen locally: `wrangler dev` calls a streaming
+// tail Worker, but leaves out custom spans, also those of a Worker written in JavaScript.
 test("trace spans", async () => assert.equal(await text("/spans"), "ok"));

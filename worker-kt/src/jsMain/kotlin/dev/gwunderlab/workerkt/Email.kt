@@ -60,6 +60,10 @@ public class EmailSender internal constructor(private val raw: dynamic) {
     /** Sends a complete MIME message, as a library for composing them produces. */
     public suspend fun sendMime(from: String, to: String, message: String): String =
         messageId(awaitJs<dynamic>(raw.send(JsEmailMessage(from, to, message))))
+
+    /** Sends a complete MIME message without holding it in memory. */
+    public suspend fun sendMime(from: String, to: String, message: ReadableStream): String =
+        messageId(awaitJs<dynamic>(raw.send(JsEmailMessage(from, to, message))))
 }
 
 /** An email that Email Routing delivered to the Worker. */

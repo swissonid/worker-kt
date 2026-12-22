@@ -29,30 +29,35 @@ public fun activeSpan(): Span? {
     return if (span == null) null else Span(span)
 }
 
+/**
+ * A span of a trace. It belongs to the request it was created in: used from another one, it does
+ * nothing, as tracing should not be what makes a request fail.
+ */
 public class Span internal constructor(private val raw: dynamic) {
     /** Whether the span is being recorded. */
-    public val isTraced: Boolean get() = raw.isTraced.unsafeCast<Boolean>()
+    public val isTraced: Boolean get() = quietly { raw.isTraced.unsafeCast<Boolean>() } ?: false
 
-    public val context: SpanContext
-        get() {
+    /** The identity of the span, or null if it belongs to another request. */
+    public val context: SpanContext?
+        get() = quietly {
             val context = raw.spanContext()
-            return SpanContext(
+            SpanContext(
                 context.traceId.unsafeCast<String>(), context.spanId.unsafeCast<String>(), context.traceFlags.unsafeCast<Int>(),
             )
         }
 
-    public fun setAttribute(key: String, value: String): Span = apply { raw.setAttribute(key, value) }
-    public fun setAttribute(key: String, value: Boolean): Span = apply { raw.setAttribute(key, value) }
-    public fun setAttribute(key: String, value: Number): Span = apply { raw.setAttribute(key, value.toDouble()) }
+    public fun setAttribute(key: String, value: String): Span = change { raw.setAttribute(key, value) }
+    public fun setAttribute(key: String, value: Boolean): Span = change { raw.setAttribute(key, value) }
+    public fun setAttribute(key: String, value: Number): Span = change { raw.setAttribute(key, value.toDouble()) }
 
-    public fun recordException(exception: Throwable) {
+    public fun recordException(exception: Throwable): Span = change {
         val name = exception::class.simpleName ?: "Error"
         raw.recordException(
             jsObject("name" to name, "message" to exception.message.orEmpty(), "stack" to exception.asDynamic().stack),
         )
     }
 
-    public fun setStatus(status: SpanStatus): Span = apply {
+    public fun setStatus(status: SpanStatus): Span = change {
         raw.setStatus(
             when (status) {
                 SpanStatus.Unset -> jsObject("code" to "unset")
@@ -62,12 +67,32 @@ public class Span internal constructor(private val raw: dynamic) {
         )
     }
 
-    public fun updateName(name: String): Span = apply { raw.updateName(name) }
-    public fun end() { raw.end() }
+    public fun updateName(name: String): Span = change { raw.updateName(name) }
+
+    public fun end() { change { raw.end() } }
 
     /** Runs [block] with this span active, without ending it afterwards. */
-    public suspend fun <T> use(block: suspend (Span) -> T): T =
-        activate(block) { run -> tracing.withActiveSpan(raw) { run(raw) } }
+    public suspend fun <T> use(block: suspend (Span) -> T): T {
+        var entered = false
+        return try {
+            activate(block) { run ->
+                tracing.withActiveSpan(raw) {
+                    entered = true
+                    run(raw)
+                }
+            }
+        } catch (e: Throwable) {
+            if (entered) throw e
+            block(this)
+        }
+    }
+
+    private inline fun change(block: () -> Unit): Span {
+        quietly(block)
+        return this
+    }
+
+    private inline fun <T> quietly(block: () -> T): T? = try { block() } catch (_: Throwable) { null }
 
     override fun equals(other: Any?): Boolean = other is Span && raw === other.raw
     override fun hashCode(): Int = raw.unsafeCast<Any>().hashCode()

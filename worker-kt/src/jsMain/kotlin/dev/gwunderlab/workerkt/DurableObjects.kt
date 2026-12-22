@@ -184,11 +184,11 @@ public abstract class DurableObjectOperations internal constructor(internal val 
     ): Map<String, T> = getAll(serializer<T>(), keys, allowConcurrency, noCache)
 
     public suspend inline fun <reified T : Any> put(key: String, value: T): Unit =
-        putRaw(key, encodeJs(serializer<T>(), value))
+        putRaw(key, encodeStored(serializer<T>(), value))
 
     /** Stores all [entries] atomically. */
     public suspend inline fun <reified T : Any> putAll(entries: Map<String, T>): Unit =
-        putAllRaw(entries.mapValues { encodeJs(serializer<T>(), it.value) })
+        putAllRaw(entries.mapValues { encodeStored(serializer<T>(), it.value) })
 
     /** Stores a JavaScript value, which can be anything structured clone supports. */
     public suspend fun putRaw(key: String, value: dynamic) { awaitJs<Unit>(raw.put(key, value)) }
@@ -239,7 +239,7 @@ public abstract class DurableObjectOperations internal constructor(internal val 
         serializer: KSerializer<T>, key: String, allowConcurrency: Boolean, noCache: Boolean,
     ): T? {
         val value = awaitJs<dynamic>(raw.get(key, getOptions(allowConcurrency, noCache)))
-        return if (value == null) null else decodeJs(serializer, value)
+        return if (value == null) null else decodeStored(serializer, value)
     }
 
     @PublishedApi
@@ -247,10 +247,10 @@ public abstract class DurableObjectOperations internal constructor(internal val 
         serializer: KSerializer<T>, keys: List<String>, allowConcurrency: Boolean, noCache: Boolean,
     ): Map<String, T> = jsMapToMap(
         awaitJs<dynamic>(raw.get(keys.toTypedArray(), getOptions(allowConcurrency, noCache))),
-    ) { decodeJs(serializer, it) }
+    ) { decodeStored(serializer, it) }
 
-    @PublishedApi
-    internal suspend fun putAllRaw(entries: Map<String, Any?>) { awaitJs<Unit>(raw.put(entries.toJsObject())) }
+    /** Stores several JavaScript values atomically. See [putRaw]. */
+    public suspend fun putAllRaw(entries: Map<String, Any?>) { awaitJs<Unit>(raw.put(entries.toJsObject())) }
 
     @PublishedApi
     internal suspend fun <T> list(
@@ -262,7 +262,7 @@ public abstract class DurableObjectOperations internal constructor(internal val 
             "prefix" to prefix, "start" to start, "startAfter" to startAfter, "end" to end,
             "reverse" to reverse, "limit" to limit, "allowConcurrency" to allowConcurrency, "noCache" to noCache,
         )
-        return jsMapToMap(awaitJs<dynamic>(raw.list(options))) { decodeJs(serializer, it) }
+        return jsMapToMap(awaitJs<dynamic>(raw.list(options))) { decodeStored(serializer, it) }
     }
 
     private fun getOptions(allowConcurrency: Boolean, noCache: Boolean): dynamic =

@@ -12,6 +12,7 @@ import kotlinx.coroutines.promise
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -80,7 +81,34 @@ internal fun <T> encodeJs(serializer: SerializationStrategy<T>, value: T): dynam
 
 @PublishedApi
 internal fun <T> decodeJs(serializer: DeserializationStrategy<T>, value: dynamic): T =
-    WorkerJson.decodeFromDynamic(serializer, if (value === undefined) null else value)
+    try {
+        WorkerJson.decodeFromDynamic(serializer, if (value === undefined) null else value)
+    } catch (e: Throwable) {
+        throw describeMismatch(serializer, value, e)
+    }
+
+/** Decoding JavaScript values fails without saying where, so this decodes the same data as JSON. */
+private fun describeMismatch(serializer: DeserializationStrategy<*>, value: dynamic, cause: Throwable): Throwable {
+    val details = try {
+        WorkerJson.decodeFromString(serializer, JSON.stringify(value.unsafeCast<Any>()))
+        cause.message
+    } catch (e: Throwable) {
+        e.message?.lineSequence()?.first()
+    }
+    return SerializationException("Cannot decode ${serializer.descriptor.serialName}, invalid type: $details", cause)
+}
+
+/** Durable Object storage keeps binary data as it is, which is smaller than an array of numbers. */
+@PublishedApi
+internal fun <T> encodeStored(serializer: SerializationStrategy<T>, value: T): dynamic =
+    if (value is ByteArray) value.toUint8Array() else encodeJs(serializer, value)
+
+internal fun <T> decodeStored(serializer: DeserializationStrategy<T>, value: dynamic): T {
+    val isBinary = isJsInstance(value, "Uint8Array") || isJsInstance(value, "ArrayBuffer")
+    // Copied, because the runtime may hand out the value in its in-memory cache.
+    if (isBinary) return decodeJs(serializer, js("Array").from(jsToByteArray(value)))
+    return decodeJs(serializer, value)
+}
 
 internal fun JsonElement.toJs(): dynamic = JSON.parse(toString())
 

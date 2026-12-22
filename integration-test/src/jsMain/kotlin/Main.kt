@@ -67,6 +67,19 @@ fun app() = worker {
             socket.closed()
             Response.text(answer)
         }
+        get("/starttls/:port") {
+            val plain = connect("localhost", param("port").toInt(), SocketOptions(SecureTransport.STARTTLS))
+            plain.write("STARTTLS")
+            check(plain.read()!!.decodeToString() == "go")
+            val secure = plain.startTls()
+            secure.write("secret")
+            Response.text(secure.read()!!.decodeToString()).also { secure.close() }
+        }
+        get("/hyperdrive") {
+            val socket = env.hyperdrive("HYPERDRIVE").connect()
+            socket.write("query")
+            Response.text(socket.read()!!.decodeToString()).also { socket.close() }
+        }
         get("/connect-websocket/:port") {
             val socket = connectWebSocket("ws://localhost:${param("port")}/", "chat")
             val events = socket.events()
@@ -93,7 +106,7 @@ fun app() = worker {
                 val manual = startSpan("manual")
                 manual.use { delay(1.milliseconds); check(activeSpan() == manual) }
                 manual.end()
-                check(outer.context.traceId.isNotEmpty())
+                check(!outer.context?.traceId.isNullOrEmpty())
             }
             Response.text("ok")
         }
@@ -118,17 +131,39 @@ fun app() = worker {
     }
 
     email { message, env, _ ->
+        when (message.to.substringBefore("@")) {
+            "reject" -> message.reject("No thanks")
+            "forward" -> message.forward("other@example.com", headersOf("x-a" to "1"))
+            "reply" -> message.reply(EmailAddress(message.to, "Bot"), "Re: Hello", text = "Thank you")
+            "reply-mime" -> {
+                val headers = listOf(
+                    "From: ${message.to}", "To: ${message.from}", "Subject: Re: Hello",
+                    "Message-ID: <2@example.com>", "In-Reply-To: ${message.headers.get("message-id")}",
+                )
+                message.replyMime(message.to, (headers + listOf("", "Raw", "")).joinToString("\r\n"))
+            }
+        }
         val text = message.bytes().decodeToString()
         env.kv("KV").put("email", "${message.from} ${message.to} ${message.headers.get("subject")} ${"Hi there" in text}")
     }
 
     connect { socket, _, _ ->
+        if (socket.opened().localAddress?.endsWith(":$NODE_PORT") == true) {
+            nodeServer
+            return@connect socket.handleAsNodeConnection()
+        }
         while (true) socket.write("tcp " + (socket.read() ?: break).decodeToString())
     }
 
     connectUdp { socket, _, _ ->
         while (true) socket.send("udp ".encodeToByteArray() + (socket.receive() ?: break))
     }
+}
+
+private const val NODE_PORT = 8793
+
+private val nodeServer by lazy {
+    createServer { socket -> socket.on("data") { data: dynamic -> socket.write("node $data") } }.listen(NODE_PORT)
 }
 
 private val cors = Cors(listOf("https://a.example", "https://b.example"), credentials = true, maxAge = 60.seconds)

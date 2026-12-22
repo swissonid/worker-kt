@@ -67,6 +67,13 @@ public abstract class BaseSocket internal constructor(internal val raw: dynamic)
     }
 }
 
+/** Runs [block] with this socket and closes it afterwards. */
+public suspend inline fun <S : BaseSocket, T> S.use(block: (S) -> T): T = try {
+    block(this)
+} finally {
+    close()
+}
+
 /** A TCP connection. */
 public class Socket internal constructor(raw: dynamic) : BaseSocket(raw) {
     /** Everything the other end sends. Do not combine with [read]. */

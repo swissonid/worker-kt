@@ -1,0 +1,8 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hello-world",
+  "main": "build/worker/index.mjs",
+  "compatibility_date": "2026-12-17",
+  "build": { "command": "./gradlew -q buildWorker", "watch_dir": "src" },
+  "observability": { "enabled": true }
+}

@@ -3,8 +3,8 @@
   "name": "integration-test",
   "main": "build/worker/index.mjs",
   "compatibility_date": "2026-12-17",
-  // Only for inbound UDP.
-  "compatibility_flags": ["experimental"],
+  // "experimental" is only for inbound UDP, "nodejs_compat" only for the node:net server.
+  "compatibility_flags": ["experimental", "nodejs_compat"],
   "build": { "command": "../gradlew -p ../examples -q :integration-test:buildWorker" },
   "observability": { "enabled": true, "traces": { "enabled": true } },
 
@@ -42,6 +42,7 @@
   ],
   "connect": [
     { "protocol": "tcp", "port": 8791 },
+    { "protocol": "tcp", "port": 8793 },
     { "protocol": "udp", "port": 8792 }
   ]
 }

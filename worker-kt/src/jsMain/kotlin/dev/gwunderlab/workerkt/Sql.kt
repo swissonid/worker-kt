@@ -39,11 +39,20 @@ public class SqlCursor internal constructor(@PublishedApi internal val raw: dyna
     internal fun <T> asSequence(deserializer: DeserializationStrategy<T>): Sequence<T> =
         iterate(raw) { decodeRow(deserializer, it) }
 
-    private fun <T> iterate(iterator: dynamic, decode: (dynamic) -> T): Sequence<T> = sequence {
-        while (true) {
-            val next = iterator.next()
-            if (next.done.unsafeCast<Boolean>()) break
-            yield(decode(next.value))
+    // Not built with sequence { }, which would end for good at the first row that cannot be decoded.
+    private fun <T> iterate(rows: dynamic, decode: (dynamic) -> T): Sequence<T> = object : Iterator<T> {
+        private var next: dynamic = null
+
+        override fun hasNext(): Boolean {
+            if (next == null) next = rows.next()
+            return !next.done.unsafeCast<Boolean>()
         }
-    }.constrainOnce()
+
+        override fun next(): T {
+            if (!hasNext()) throw NoSuchElementException()
+            val row = next.value
+            next = null
+            return decode(row)
+        }
+    }.asSequence()
 }

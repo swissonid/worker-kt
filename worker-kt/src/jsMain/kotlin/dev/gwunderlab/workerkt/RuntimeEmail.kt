@@ -4,4 +4,4 @@
 package dev.gwunderlab.workerkt.runtime
 
 @JsName("EmailMessage")
-internal external class JsEmailMessage(from: String, to: String, raw: String)
+internal external class JsEmailMessage(from: String, to: String, raw: Any)
