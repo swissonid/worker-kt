@@ -18,7 +18,7 @@ fun app() = routes {
 
 > **Status: early.** Nothing is published to a Maven repository yet and APIs may still change. The tests
 > run in workerd, the open source Workers runtime. In December 2026 they were also run once on
-> Cloudflare itself, except for email, Hyperdrive, and TCP and UDP from the internet.
+> Cloudflare itself, except for the features marked with 💰 below.
 
 | Directory | |
 | --- | --- |
@@ -97,22 +97,34 @@ fun app() = ktor {
 
 | | worker-kt |
 | --- | --- |
-| Handlers: fetch, scheduled, queue, email, TCP, UDP | Tested. |
+| Handlers: fetch, scheduled, queue | Tested |
+| Handlers: email, TCP, UDP | 💰 Tested locally |
 | Router, CORS, forms, streams, cache, WebSockets, fetch | Tested |
 | D1, KV, R2, Queues | Tested |
 | Durable Objects: storage, SQL, alarms, transactions, hibernation, RPC | Tested |
 | Service bindings, RPC, static assets | Tested |
 | Rate limiting, Secrets Store, version metadata, Analytics Engine | Tested |
-| Sending email | Tested with a local simulation |
+| Sending email | 💰 Tested with a local simulation |
 | Tracing spans | Tested. The recorded traces were checked on Cloudflare. |
 | Workers AI | Tested with a stand-in locally, and with real models on Cloudflare |
-| Dispatch namespaces | Tested only with a stand-in, as they need Workers for Platforms |
-| Hyperdrive | Credentials and `connect()` tested, not with a database |
+| Dispatch namespaces | 💰 Tested only with a stand-in |
+| Hyperdrive | 💰 Credentials and `connect()` tested locally, not with a database |
 | TCP sockets, TLS, `node:net` servers | Tested |
 | Containers | Tested, on Cloudflare with the scheduling policy `durable_object` |
 | `signal`, panic handling, Emscripten, wasm source maps | Not applicable, as they are about WebAssembly |
 | `http` and axum integration | Ktor takes that place |
 | Project templates | One, `templates/hello-world` |
+
+### 💰 Needs more money or setup
+
+These features are implemented, but not tested on Cloudflare, because that takes more than a basic account:
+
+| | Needed for a test on Cloudflare |
+| --- | --- |
+| Dispatch namespaces | Workers for Platforms, a paid add-on |
+| TCP and UDP from the internet | A domain on a paid plan (Pro or higher) |
+| Receiving and sending email | A domain set up for email, and an API token that may use it |
+| Hyperdrive | A database reachable from the internet, and an API token that may use Hyperdrive |
 
 ### Tested with the suite of workers-rs
 
