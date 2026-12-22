@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ktor",
+  "main": "build/worker/index.mjs",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "../../gradlew -p .. -q :ktor:buildWorker",
+    "watch_dir": ["src", "../../worker-kt/src", "../../worker-ktor/src"]
+  },
+  "vars": { "ADMIN_PASSWORD": "only-for-local-development" },
+  "d1_databases": [{ "binding": "DB", "database_name": "ktor", "database_id": "ktor" }]
+}

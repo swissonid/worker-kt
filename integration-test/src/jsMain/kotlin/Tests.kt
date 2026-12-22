@@ -54,6 +54,7 @@ val tests: Map<String, suspend RouteContext.() -> Unit> by lazy { buildMap {
         expect(bytes.toList(), Response.bytes(bytes).bytes().toList())
         expect("https://a.b/", Response.redirect("https://a.b/", 307).headers.get("location"))
         expect(null, Response.empty().body)
+        expect(Item("cf"), Response(cf = jsonOf(Item("cf"))).cf())
 
         val form = FormData()
         form["text"] = "a"

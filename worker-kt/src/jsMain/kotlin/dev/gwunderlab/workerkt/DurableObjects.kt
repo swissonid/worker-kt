@@ -213,10 +213,13 @@ public abstract class DurableObjectOperations internal constructor(internal val 
         end: String? = null,
         reverse: Boolean = false,
         limit: Int? = null,
-    ): Map<String, T> = list(serializer<T>(), prefix, start, startAfter, end, reverse, limit)
+        allowConcurrency: Boolean = false,
+        noCache: Boolean = false,
+    ): Map<String, T> =
+        list(serializer<T>(), prefix, start, startAfter, end, reverse, limit, allowConcurrency, noCache)
 
-    public suspend fun getAlarm(): Instant? =
-        awaitJs<Double?>(raw.getAlarm())?.let { Instant.fromEpochMilliseconds(it.toLong()) }
+    public suspend fun getAlarm(allowConcurrency: Boolean = false): Instant? =
+        awaitJs<Double?>(raw.getAlarm(jsObject("allowConcurrency" to allowConcurrency)))?.let { Instant.fromEpochMilliseconds(it.toLong()) }
 
     /** Schedules [DurableObject.alarm], replacing any alarm already set. */
     public suspend fun setAlarm(time: Instant, allowConcurrency: Boolean = false, allowUnconfirmed: Boolean = false) {
@@ -226,7 +229,10 @@ public abstract class DurableObjectOperations internal constructor(internal val 
 
     public suspend fun setAlarm(delay: Duration): Unit = setAlarm(Clock.System.now() + delay)
 
-    public suspend fun deleteAlarm() { awaitJs<Unit>(raw.deleteAlarm()) }
+    public suspend fun deleteAlarm(allowConcurrency: Boolean = false, allowUnconfirmed: Boolean = false) {
+        val options = jsObject("allowConcurrency" to allowConcurrency, "allowUnconfirmed" to allowUnconfirmed)
+        awaitJs<Unit>(raw.deleteAlarm(options))
+    }
 
     @PublishedApi
     internal suspend fun <T : Any> get(
@@ -250,10 +256,11 @@ public abstract class DurableObjectOperations internal constructor(internal val 
     internal suspend fun <T> list(
         serializer: KSerializer<T>,
         prefix: String?, start: String?, startAfter: String?, end: String?, reverse: Boolean, limit: Int?,
+        allowConcurrency: Boolean, noCache: Boolean,
     ): Map<String, T> {
         val options = jsObject(
             "prefix" to prefix, "start" to start, "startAfter" to startAfter, "end" to end,
-            "reverse" to reverse, "limit" to limit,
+            "reverse" to reverse, "limit" to limit, "allowConcurrency" to allowConcurrency, "noCache" to noCache,
         )
         return jsMapToMap(awaitJs<dynamic>(raw.list(options))) { decodeJs(serializer, it) }
     }

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import WebSocket from "ws";
+import WebSocket, { WebSocketServer } from "ws";
 
 const cwd = join(import.meta.dirname, "..");
 const wrangler = join(cwd, "node_modules/.bin/wrangler");
@@ -183,6 +183,17 @@ test("outgoing tcp", async () => {
   await new Promise((resolve) => echo.listen(0, resolve));
   try {
     assert.equal(await text(`/tcp/${echo.address().port}`), "echo hello");
+  } finally {
+    echo.close();
+  }
+});
+
+test("outgoing websocket", async () => {
+  const echo = new WebSocketServer({ port: 0 });
+  await new Promise((resolve) => echo.once("listening", resolve));
+  echo.on("connection", (socket) => socket.on("message", (data) => socket.send(`${socket.protocol} ${data}`)));
+  try {
+    assert.equal(await text(`/connect-websocket/${echo.address().port}`), "chat hello");
   } finally {
     echo.close();
   }

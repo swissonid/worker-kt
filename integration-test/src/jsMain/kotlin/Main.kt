@@ -6,6 +6,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.await
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -65,6 +66,15 @@ fun app() = worker {
             socket.close()
             socket.closed()
             Response.text(answer)
+        }
+        get("/connect-websocket/:port") {
+            val socket = connectWebSocket("ws://localhost:${param("port")}/", "chat")
+            val events = socket.events()
+            socket.accept()
+            socket.send("hello")
+            val answer = events.first() as WebSocketMessage.Text
+            socket.close()
+            Response.text(answer.text)
         }
         get("/spans") {
             withSpan("outer") { outer ->

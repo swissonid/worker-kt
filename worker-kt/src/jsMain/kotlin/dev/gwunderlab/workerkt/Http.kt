@@ -8,6 +8,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.StructureKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.serializer
@@ -185,6 +186,8 @@ public class Response(public val raw: JsResponse) : HttpMessage(raw) {
         webSocket: WebSocket? = null,
         /** Whether the body is already encoded as the `content-encoding` header says. */
         bodyIsEncoded: Boolean = false,
+        /** Cloudflare-specific details, readable with [Response.cf]. */
+        cf: JsonElement? = null,
     ) : this(
         JsResponse(
             body.raw,
@@ -193,6 +196,7 @@ public class Response(public val raw: JsResponse) : HttpMessage(raw) {
                 "headers" to withContentType(headers, body.contentType),
                 "webSocket" to webSocket?.raw,
                 "encodeBody" to if (bodyIsEncoded) "manual" else null,
+                "cf" to cf?.toJs(),
             ),
         ),
     )

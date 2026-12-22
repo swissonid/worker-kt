@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 
 include(":worker-kt")
+include(":worker-ktor")
