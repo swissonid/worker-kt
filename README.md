@@ -106,7 +106,7 @@ fun app() = ktor {
 | Workers AI, dispatch namespaces | Tested only against stand-ins, as they exist only remotely |
 | Hyperdrive | Credentials and `connect()` tested, not with a database |
 | TCP sockets, TLS, `node:net` servers | Tested |
-| Containers | Untested, as the tests need Docker |
+| Containers | Tested locally with Docker |
 | `signal`, panic handling, Emscripten, wasm source maps | Not applicable, as they are about WebAssembly |
 | `http` and axum integration | Ktor takes that place |
 | Project templates | One, `templates/hello-world` |
@@ -114,8 +114,9 @@ fun app() = ktor {
 ### Tested with the suite of workers-rs
 
 `parity-test/run.sh` downloads the integration tests of workers-rs at a fixed commit and runs them,
-unmodified, against a Kotlin port of the Worker they are written for. Of 174 tests, 170 pass and 4 are skipped
-by the suite itself: two need a container, two are disabled by its authors.
+unmodified, against a Kotlin port of the Worker they are written for. Of 174 tests, 172 pass and 2 are
+disabled by their authors. The two container tests need Docker and only run if `TEST_CONTAINER_NAME` is set.
+The script adds one test of our own, on how containers end.
 
 Two of its 27 files are left out, because they are about WebAssembly: `panic.spec.ts` and `signal.spec.ts`.
 
@@ -124,4 +125,6 @@ The tests only see the answers of the Worker, so some of them prove less than fo
 - Checks inside the Worker are ported by hand. Those on how Rust converts `Option` values to JavaScript became
   checks on how `null` is converted to JSON.
 - Where a test expects the debug output of a Rust type, the port formats its values that way.
+- The port waits for the container with a request to `/echo` instead of `/ping`, to avoid
+  [a bug in workerd](https://github.com/cloudflare/workerd/issues/7597).
 - Rust closes a socket that goes out of scope. The port calls `use { }`, as Kotlin has nothing like it.

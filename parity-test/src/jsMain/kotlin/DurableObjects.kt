@@ -1,6 +1,9 @@
 import dev.gwunderlab.workerkt.*
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -159,19 +162,43 @@ class EchoContainer(ctx: DurableObjectState, env: Env) : DurableObject(ctx, env)
     init {
         ctx.initialize {
             if (!container.running) container.start()
+            var failure: Throwable? = null
             repeat(10) {
                 try {
-                    check(container.port(8080).fetch("http://container/ping").ok)
+                    // Not /ping as in Rust, because it answers without a body, after which the next request
+                    // fails: https://github.com/cloudflare/workerd/issues/7597
+                    val ready = container.port(8080).fetch("http://container/echo", "POST", body = Body.text("ready"))
+                    expect("ready", ready.text())
                     return@initialize
-                } catch (_: Throwable) {
+                } catch (e: Throwable) {
+                    failure = e
                     delay(300.milliseconds)
                 }
             }
-            error("The container did not start")
+            error("The container did not start: $failure")
         }
     }
 
-    override suspend fun fetch(request: Request): Response = container.port(8080).fetch(request)
+    override suspend fun fetch(request: Request): Response =
+        if (request.path == "/lifecycle") lifecycle() else container.port(8080).fetch(request)
+
+    @Serializable
+    private class Lifecycle(
+        val signalled: String, val runningAfterSignal: Boolean, val destroyed: String, val runningAfterDestroy: Boolean,
+    )
+
+    private suspend fun lifecycle(): Response = coroutineScope {
+        suspend fun endBy(action: suspend () -> Unit): String {
+            val end = async(start = CoroutineStart.UNDISPATCHED) { runCatching { container.waitForExit() } }
+            action()
+            return end.await().exceptionOrNull().toString()
+        }
+        val signalled = endBy { container.signal(9) }
+        val runningAfterSignal = container.running
+        container.start()
+        val destroyed = endBy { container.destroy("no longer needed") }
+        Response.json(Lifecycle(signalled, runningAfterSignal, destroyed, container.running))
+    }
 }
 
 fun Router.durableObjectRoutes() {
@@ -230,6 +257,9 @@ fun Router.durableObjectRoutes() {
     post("/container/echo") {
         env.durableObject("ECHO_CONTAINER").getByName("my-container")
             .fetch("http://container/echo", "POST", body = Body.text(request.text()))
+    }
+    get("/container/lifecycle") {
+        env.durableObject("ECHO_CONTAINER").getByName("lifecycle").fetch("http://container/lifecycle")
     }
     get("/container/ws") {
         env.durableObject("ECHO_CONTAINER").getByName("my-container")
