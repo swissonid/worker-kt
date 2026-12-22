@@ -143,3 +143,10 @@ The tests only see the answers of the Worker, so some of them prove less than fo
 - The port waits for the container with a request to `/echo` instead of `/ping`, to avoid
   [a bug in workerd](https://github.com/cloudflare/workerd/issues/7597).
 - Rust closes a socket that goes out of scope. The port calls `use { }`, as Kotlin has nothing like it.
+
+## License
+
+Copyright 2026 worker-kt contributors. Licensed under the [Apache License 2.0](LICENSE), like workers-rs.
+
+The Worker in `parity-test` is a port of the test Worker of
+[workers-rs](https://github.com/cloudflare/workers-rs), which is also licensed under Apache-2.0.

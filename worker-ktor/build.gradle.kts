@@ -3,6 +3,8 @@ plugins {
     `maven-publish`
 }
 
+description = "Run Ktor applications on Cloudflare Workers"
+
 kotlin {
     explicitApi()
 

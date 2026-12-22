@@ -34,3 +34,20 @@ gradlePlugin {
         description = "Builds Cloudflare Workers written in Kotlin"
     }
 }
+
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name = "worker-kt Gradle plugin"
+            description = "Builds Cloudflare Workers written in Kotlin"
+            url = "https://github.com/swissonid/worker-kt"
+            licenses {
+                license {
+                    name = "Apache-2.0"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                }
+            }
+            scm { url = "https://github.com/swissonid/worker-kt" }
+        }
+    }
+}

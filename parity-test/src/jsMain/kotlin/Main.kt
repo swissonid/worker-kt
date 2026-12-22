@@ -1,3 +1,5 @@
+// Ported to Kotlin from the test Worker of https://github.com/cloudflare/workers-rs, licensed under Apache-2.0.
+
 import dev.gwunderlabs.workerkt.*
 
 /**

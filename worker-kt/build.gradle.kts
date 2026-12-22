@@ -4,6 +4,8 @@ plugins {
     `maven-publish`
 }
 
+description = "Write Cloudflare Workers in Kotlin"
+
 kotlin {
     explicitApi()
 
