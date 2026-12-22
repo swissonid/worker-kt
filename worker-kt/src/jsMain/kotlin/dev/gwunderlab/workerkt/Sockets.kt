@@ -1,5 +1,8 @@
 package dev.gwunderlab.workerkt
 
+import dev.gwunderlab.workerkt.runtime.jsConnect
+import dev.gwunderlab.workerkt.runtime.jsHandleAsNodeConnection
+
 public enum class SecureTransport(internal val value: String) {
     /** Plain TCP. */
     OFF("off"),
@@ -25,10 +28,6 @@ public data class SocketInfo(val remoteAddress: String?, val localAddress: Strin
 /** Opens a TCP connection. Failures show in [Socket.opened] and when reading or writing. */
 public fun connect(hostname: String, port: Int, options: SocketOptions = SocketOptions()): Socket =
     Socket(jsConnect(jsObject("hostname" to hostname, "port" to port), options.toJs()))
-
-@JsModule("cloudflare:sockets")
-@JsName("connect")
-private external fun jsConnect(address: dynamic, options: dynamic): dynamic
 
 /** What TCP and UDP sockets have in common. */
 public abstract class BaseSocket internal constructor(internal val raw: dynamic) {
@@ -86,6 +85,12 @@ public class Socket internal constructor(raw: dynamic) : BaseSocket(raw) {
     /** Tells the other end that nothing more will be sent. */
     public suspend fun finish(): Unit = closeWriter()
 
+    /**
+     * Hands the connection to the `node:net` server of this Worker that listens on the port it came in on,
+     * and waits until it closes. Needs the compatibility flag `nodejs_compat`.
+     */
+    public suspend fun handleAsNodeConnection() { awaitJs<Unit>(jsHandleAsNodeConnection(raw)) }
+
     /** Upgrades to TLS and returns the socket to use from now on. Needs [SecureTransport.STARTTLS]. */
     public fun startTls(): Socket {
         releaseStreams()
@@ -98,10 +103,14 @@ public class UdpSocket internal constructor(raw: dynamic) : BaseSocket(raw) {
     /** The next datagram, or null at the end. */
     public suspend fun receive(): ByteArray? {
         val datagram = readChunk()
-        return if (datagram == null) null else jsToByteArray(datagram.data)
+        return if (datagram == null) null else jsToByteArray(datagram.data ?: datagram)
     }
 
-    public suspend fun send(data: ByteArray): Unit = writeChunk(Datagram(data.toUint8Array()))
-}
+    public suspend fun send(data: ByteArray): Unit = writeChunk(datagram(data.toUint8Array()))
 
-private external class Datagram(data: Uint8Array)
+    // UDP is experimental: some versions of the runtime wrap the bytes in a Datagram, others do not.
+    private fun datagram(data: Uint8Array): Any {
+        val type = js("globalThis").Datagram
+        return if (type == undefined) data else js("Reflect").construct(type, arrayOf(data)).unsafeCast<Any>()
+    }
+}

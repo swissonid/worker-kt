@@ -15,7 +15,7 @@ public external class ReadableStream {
 
 /** The chunks of this stream. The stream can be collected once; stopping early cancels it. */
 public fun ReadableStream.asFlow(): Flow<ByteArray> = flow {
-    val reader = asDynamic().getReader()
+    val reader = this@asFlow.asDynamic().getReader()
     var finished = false
     try {
         while (true) {

@@ -1,5 +1,7 @@
 package dev.gwunderlab.workerkt
 
+import dev.gwunderlab.workerkt.runtime.JsEmailMessage
+
 public data class EmailAddress(val email: String, val name: String? = null) {
     internal fun toJs(): Any = if (name == null) email else jsObject("email" to email, "name" to name).unsafeCast<Any>()
 }
@@ -98,7 +100,3 @@ public class IncomingEmail internal constructor(private val raw: dynamic) {
 }
 
 private fun messageId(result: dynamic): String = result?.messageId.unsafeCast<String?>().orEmpty()
-
-@JsModule("cloudflare:email")
-@JsName("EmailMessage")
-private external class JsEmailMessage(from: String, to: String, raw: String)

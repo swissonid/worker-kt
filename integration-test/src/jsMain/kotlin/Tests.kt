@@ -21,12 +21,15 @@ suspend fun expectFailure(message: String, block: suspend () -> Unit) {
 private val bytes = byteArrayOf(0, 1, 127, -128, -1)
 
 @Serializable
+data class ObjectVariable(val foo: Int, val bar: String)
+
+@Serializable
 class Row(val id: Long, val name: String?, val done: Boolean, val data: ByteArray)
 
 val tests: Map<String, suspend RouteContext.() -> Unit> by lazy { buildMap {
     put("env") {
         expect("some value", env.variable("TEXT"))
-        expect(Item("string"), Item(env.objectVariable<Map<String, String>>("OBJECT").getValue("bar")))
+        expect(ObjectVariable(42, "string"), env.objectVariable("OBJECT"))
         check(env.versionMetadata("VERSION").id.isNotEmpty())
         expectFailure("'MISSING' is not configured") { env.kv("MISSING") }
     }
@@ -210,10 +213,10 @@ val tests: Map<String, suspend RouteContext.() -> Unit> by lazy { buildMap {
         val counter = env.durableObject("COUNTER").getByName("rpc").rpc<CounterRpc>()
         expect(5, counter.increment(5).await())
     }
-    put("tcp-to-self") {
-        val socket = env.service("SELF").connect("self", 1234)
+    put("tcp-to-service") {
+        val socket = env.service("CALCULATOR").connect("any", 1234)
         socket.write("hi")
-        expect("tcp hi", socket.read()!!.decodeToString())
+        expect("got hi", socket.read()!!.decodeToString())
         socket.close()
     }
     put("durable-object-ids") {

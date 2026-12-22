@@ -188,6 +188,7 @@ class Calculator(ctx: Context, env: Env) : WorkerEntrypoint(ctx, env) {
     fun add(a: Int, b: Int): Int = a + b
     suspend fun slowAdd(a: Int, b: Int): Int = workerScope { delay(5.milliseconds); a + b }
     fun fail(): Int = error("on purpose")
+    override suspend fun connect(socket: Socket) = socket.write("got " + socket.read()!!.decodeToString())
     override suspend fun fetch(request: Request) = Response.text("${request.method} ${request.path} ${request.text()}")
 }
 
