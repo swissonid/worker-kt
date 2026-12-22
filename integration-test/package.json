@@ -2,6 +2,6 @@
   "name": "integration-test",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test --test-timeout=180000" },
+  "scripts": { "test": "node --test --test-timeout=180000 test/integration.test.mjs" },
   "devDependencies": { "wrangler": "^4.177.0", "ws": "^8.18.0" }
 }

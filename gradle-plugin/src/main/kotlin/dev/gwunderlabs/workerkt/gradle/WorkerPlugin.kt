@@ -21,13 +21,15 @@ class WorkerPlugin : Plugin<Project> {
         project.pluginManager.apply(SerializationGradleSubplugin::class.java)
 
         val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
-        kotlin.js { configureWorker() }
+        // Kotlin compiles all modules of a build into folders with their names, so they have to differ.
+        val moduleName = "worker" + project.path.trimEnd(':').replace(':', '-')
+        kotlin.js { configureWorker(moduleName) }
         kotlin.sourceSets.getByName("jsMain").dependencies {
             implementation("dev.gwunderlabs.workerkt:worker-kt:$version")
         }
 
         val compiled = project.tasks.named("jsProductionExecutableCompileSync")
-        val entryPoint = project.resources.text.fromString(resource("index.mjs").readText())
+        val entryPoint = project.resources.text.fromString(resource("index.mjs").readText().replace("worker.mjs", "$moduleName.mjs"))
         project.tasks.register("buildWorker", Sync::class.java) { task ->
             task.group = "build"
             task.description = "Builds the Worker into build/worker."
@@ -37,11 +39,11 @@ class WorkerPlugin : Plugin<Project> {
         }
     }
 
-    private fun KotlinJsTargetDsl.configureWorker() {
+    private fun KotlinJsTargetDsl.configureWorker(moduleName: String) {
         nodejs()
         useEsModules()
         binaries.executable()
-        outputModuleName.set("worker")
+        outputModuleName.set(moduleName)
         compilerOptions {
             target.set("es2015")
             // Exporting is how a Worker declares its handlers, so it needs no opt-in per file.
