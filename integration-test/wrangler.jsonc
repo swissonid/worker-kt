@@ -1,0 +1,47 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "integration-test",
+  "main": "build/worker/index.mjs",
+  "compatibility_date": "2026-12-17",
+  // Only for inbound UDP.
+  "compatibility_flags": ["experimental"],
+  "build": { "command": "../gradlew -p ../examples -q :integration-test:buildWorker" },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+
+  "vars": { "TEXT": "some value", "OBJECT": { "foo": 42, "bar": "string" } },
+  "assets": { "binding": "ASSETS", "directory": "public" },
+  "version_metadata": { "binding": "VERSION" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "kv_namespaces": [{ "binding": "KV", "id": "kv" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "db", "database_id": "db" }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bucket" }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "COUNTER", "class_name": "Counter" },
+      { "name": "CHAT", "class_name": "Chat" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter", "Chat"] }],
+  "queues": {
+    "producers": [{ "binding": "QUEUE", "queue": "messages" }],
+    "consumers": [{ "queue": "messages", "max_batch_timeout": 1 }]
+  },
+  "services": [
+    { "binding": "SELF", "service": "integration-test" },
+    { "binding": "CALCULATOR", "service": "integration-test", "entrypoint": "Calculator" },
+    // Workers AI and dispatch namespaces only exist remotely, so classes stand in for them.
+    { "binding": "AI", "service": "integration-test", "entrypoint": "FakeAi" },
+    { "binding": "DISPATCH", "service": "integration-test", "entrypoint": "FakeDispatchNamespace" }
+  ],
+  "analytics_engine_datasets": [{ "binding": "ANALYTICS", "dataset": "events" }],
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1", "simple": { "limit": 2, "period": 60 } }],
+  "secrets_store_secrets": [{ "binding": "STORED_SECRET", "store_id": "store", "secret_name": "secret" }],
+  "send_email": [{ "name": "EMAIL" }],
+  "hyperdrive": [
+    { "binding": "HYPERDRIVE", "id": "db", "localConnectionString": "postgres://user:pass@localhost:5432/shop" }
+  ],
+  "connect": [
+    { "protocol": "tcp", "port": 8791 },
+    { "protocol": "udp", "port": 8792 }
+  ]
+}

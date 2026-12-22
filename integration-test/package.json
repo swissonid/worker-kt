@@ -1,0 +1,7 @@
+{
+  "name": "integration-test",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test --test-timeout=180000" },
+  "devDependencies": { "wrangler": "^4.177.0", "ws": "^8.18.0" }
+}

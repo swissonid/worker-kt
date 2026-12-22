@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "d1-rest",
+  "main": "build/worker/index.mjs",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "../../gradlew -p .. -q :d1-rest:buildWorker",
+    "watch_dir": ["src", "../../worker-kt/src"]
+  },
+  "d1_databases": [
+    // Without a database_id, `wrangler deploy` creates the database.
+    { "binding": "DB", "database_name": "books", "migrations_dir": "migrations" }
+  ]
+}
