@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "worker-kt-petclinic",
+  "main": "build/worker/index.mjs",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "../../gradlew -p .. -q :petclinic:buildWorker",
+    "watch_dir": ["src", "../../worker-kt/src", "../../worker-ktor/src"]
+  },
+  "assets": { "directory": "public" },
+  "d1_databases": [
+    // Without a database_id, `wrangler deploy` creates the database.
+    { "binding": "DB", "database_name": "worker-kt-petclinic", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}

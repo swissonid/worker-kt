@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 
 includeBuild("..")
 
-include(":d1-rest", ":ktor")
+include(":d1-rest", ":ktor", ":petclinic")
 
 // Not an example, but it also has to use the plugin and the library like any other Worker.
 include(":integration-test")

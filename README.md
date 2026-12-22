@@ -27,6 +27,7 @@ fun app() = routes {
 | `worker-ktor` | Runs [Ktor](https://ktor.io) applications in a Worker. Optional. |
 | `examples/d1-rest` | A REST API backed by D1. |
 | `examples/ktor` | JSON, authentication, streaming and WebSockets with Ktor. |
+| `examples/petclinic` | [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) with Ktor and D1: web pages, forms and [measurements](examples/petclinic). |
 | `integration-test` | A Worker that tests the bindings. |
 | `parity-test` | Runs the integration tests of workers-rs against a Kotlin port of their Worker. |
 | `templates/hello-world` | A project to start from. |
@@ -159,3 +160,5 @@ Copyright 2026 worker-kt contributors. Licensed under the [Apache License 2.0](L
 
 The Worker in `parity-test` is a port of the test Worker of
 [workers-rs](https://github.com/cloudflare/workers-rs), which is also licensed under Apache-2.0.
+The schema and sample data of `examples/petclinic` come from
+[Spring PetClinic](https://github.com/spring-projects/spring-petclinic), licensed under Apache-2.0 as well.
