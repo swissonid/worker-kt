@@ -16,6 +16,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Item(val name: String, val count: Int = 1, val note: String? = null)
 
+@Serializable
+class Embedding(val shape: List<Int>, val data: List<List<Double>>)
+
+@Serializable
+class Prompt(val prompt: String, val stream: Boolean)
+
 @JsExport.Default
 fun app() = worker {
     exposeErrors = true
@@ -113,6 +119,16 @@ fun app() = worker {
         get("/alarm") {
             val counter = env.durableObject("COUNTER").getByName("alarm").rpc<CounterRpc>()
             Response.text(counter.alarmResult().await().toString())
+        }
+        // Only works when deployed.
+        get("/workers-ai") {
+            val ai = env.ai("WORKERS_AI")
+            val embedding = ai.run<_, Embedding>("@cf/baai/bge-small-en-v1.5", mapOf("text" to listOf("Hello")))
+            expect(listOf(1, 384), embedding.shape)
+            expect(384, embedding.data.single().size)
+            val answer = ai.runStream("@cf/meta/llama-3.1-8b-instruct-fp8-fast", Prompt("Say hello", stream = true)).text()
+            check(answer.startsWith("data: ")) { answer }
+            Response.text("ok")
         }
         get("/slow") { delay(10.seconds); Response.text("too late") }
         get("/fails") { error("secret details") }

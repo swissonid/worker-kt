@@ -228,15 +228,21 @@ val tests: Map<String, suspend RouteContext.() -> Unit> by lazy { buildMap {
         check(counters.newUniqueId() != counters.newUniqueId())
         expect(id, counters.getByName("a", locationHint = "weur").id)
     }
-    put("bindings") {
+    put("analytics-engine") {
         env.analyticsEngine("ANALYTICS").writeDataPoint("index", listOf("text", bytes), listOf(1.0, 2.5))
+    }
+    put("rate-limiter") {
         val limiter = env.rateLimiter("LIMITER")
         expect(listOf(true, true, false), List(3) { limiter.limit("me") })
-        expect("stored", env.secretsStore("STORED_SECRET").get())
+    }
+    put("secrets-store") { expect("stored", env.secretsStore("STORED_SECRET").get()) }
+    put("hyperdrive") {
         val hyperdrive = env.hyperdrive("HYPERDRIVE")
         expect(listOf("user", "pass", "shop"), listOf(hyperdrive.user, hyperdrive.password, hyperdrive.database))
         check(hyperdrive.connectionString.startsWith("postgres") && hyperdrive.port > 0)
-        check(env.queue("QUEUE").metrics().backlogCount >= 0)
+    }
+    put("queue-metrics") { check(env.queue("QUEUE").metrics().backlogCount >= 0) }
+    put("ai") {
         expect("llm hello", env.ai("AI").run<_, Map<String, String>>("llm", mapOf("prompt" to "hello"))["response"])
         expect(3, env.ai("AI").runStream("image", mapOf("prompt" to "cat")).bytes().size)
         expectFailure("Use run() instead") { env.ai("AI").runStream("llm", mapOf("prompt" to "x")) }
@@ -297,6 +303,7 @@ val durableObjectTests: Map<String, suspend (DurableObjectState) -> Unit> = buil
     }
     put("sql") { ctx ->
         val sql = ctx.storage.sql
+        sql.exec("DELETE FROM rows")
         val insert = "INSERT INTO rows (id, name, done, data) VALUES (?, ?, ?, ?)"
         expect(1, sql.exec(insert, 1L, "a", true, bytes).rowsWritten)
         sql.exec(insert, 2, null, false, byteArrayOf())
