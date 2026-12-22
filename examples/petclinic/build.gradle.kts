@@ -10,6 +10,7 @@ kotlin {
             implementation("io.ktor:ktor-server-content-negotiation:3.6.3")
             implementation("io.ktor:ktor-server-html-builder:3.6.3")
             implementation("io.ktor:ktor-server-status-pages:3.6.3")
+            implementation("io.insert-koin:koin-ktor:4.2.2")
         }
     }
 }

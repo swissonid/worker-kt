@@ -1,7 +1,8 @@
 # PetClinic
 
 [Spring PetClinic](https://github.com/spring-projects/spring-petclinic), the sample application of Spring Boot,
-as a Cloudflare Worker: Ktor instead of Spring MVC, Ktor's HTML DSL instead of Thymeleaf, and D1 instead of H2.
+as a Cloudflare Worker: Ktor instead of Spring MVC, [Koin](https://insert-koin.io) for dependency injection,
+Ktor's HTML DSL instead of Thymeleaf, and D1 instead of H2.
 
 It has the same pages, addresses and sample data. Differences: missing owners and pets answer with 404 instead of
 500, invalid forms with 422 instead of 200, and there are no translations.
