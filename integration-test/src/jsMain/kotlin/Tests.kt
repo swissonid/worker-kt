@@ -1,4 +1,4 @@
-import dev.gwunderlab.workerkt.*
+import dev.gwunderlabs.workerkt.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours

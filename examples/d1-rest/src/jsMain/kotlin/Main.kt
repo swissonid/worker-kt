@@ -1,9 +1,9 @@
-import dev.gwunderlab.workerkt.D1Database
-import dev.gwunderlab.workerkt.HttpException
-import dev.gwunderlab.workerkt.Response
-import dev.gwunderlab.workerkt.RouteContext
-import dev.gwunderlab.workerkt.d1
-import dev.gwunderlab.workerkt.routes
+import dev.gwunderlabs.workerkt.D1Database
+import dev.gwunderlabs.workerkt.HttpException
+import dev.gwunderlabs.workerkt.Response
+import dev.gwunderlabs.workerkt.RouteContext
+import dev.gwunderlabs.workerkt.d1
+import dev.gwunderlabs.workerkt.routes
 import kotlinx.serialization.Serializable
 
 @Serializable

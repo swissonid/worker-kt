@@ -22,7 +22,7 @@ fun app() = routes {
 
 | Directory | |
 | --- | --- |
-| `gradle-plugin` | The plugin `dev.gwunderlab.workerkt`. Sets up Kotlin/JS and adds the task `buildWorker`. |
+| `gradle-plugin` | The plugin `dev.gwunderlabs.workerkt`. Sets up Kotlin/JS and adds the task `buildWorker`. |
 | `worker-kt` | The library: handlers, routing and bindings. |
 | `worker-ktor` | Runs [Ktor](https://ktor.io) applications in a Worker. Optional. |
 | `examples/d1-rest` | A REST API backed by D1. |
@@ -61,7 +61,7 @@ npm run dev
 The code is in `src/jsMain/kotlin`. `build.gradle.kts` only needs the plugin, which adds the library:
 
 ```kotlin
-plugins { id("dev.gwunderlab.workerkt") version "0.1.0-SNAPSHOT" }
+plugins { id("dev.gwunderlabs.workerkt") version "0.1.0-SNAPSHOT" }
 ```
 
 ## More than HTTP
@@ -84,7 +84,7 @@ class Counter(ctx: DurableObjectState, env: Env) : DurableObject(ctx, env) {
 }
 ```
 
-With Ktor, using `dev.gwunderlab.workerkt:worker-ktor`:
+With Ktor, using `dev.gwunderlabs.workerkt:worker-ktor`:
 
 ```kotlin
 @JsExport.Default

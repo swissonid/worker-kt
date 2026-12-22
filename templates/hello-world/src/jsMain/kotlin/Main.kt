@@ -1,4 +1,4 @@
-import dev.gwunderlab.workerkt.*
+import dev.gwunderlabs.workerkt.*
 
 @JsExport.Default
 fun app() = routes {

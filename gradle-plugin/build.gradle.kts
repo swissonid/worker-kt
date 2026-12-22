@@ -7,7 +7,7 @@ plugins {
     `maven-publish`
 }
 
-group = "dev.gwunderlab.workerkt"
+group = "dev.gwunderlabs.workerkt"
 version = Properties()
     .apply { file("../gradle.properties").inputStream().use(::load) }
     .getProperty("workerktVersion")
@@ -28,8 +28,8 @@ tasks.processResources {
 
 gradlePlugin {
     plugins.create("workerkt") {
-        id = "dev.gwunderlab.workerkt"
-        implementationClass = "dev.gwunderlab.workerkt.gradle.WorkerPlugin"
+        id = "dev.gwunderlabs.workerkt"
+        implementationClass = "dev.gwunderlabs.workerkt.gradle.WorkerPlugin"
         displayName = "worker-kt"
         description = "Builds Cloudflare Workers written in Kotlin"
     }

@@ -1,7 +1,7 @@
-import dev.gwunderlab.workerkt.d1
-import dev.gwunderlab.workerkt.ktor.env
-import dev.gwunderlab.workerkt.ktor.ktor
-import dev.gwunderlab.workerkt.variable
+import dev.gwunderlabs.workerkt.d1
+import dev.gwunderlabs.workerkt.ktor.env
+import dev.gwunderlabs.workerkt.ktor.ktor
+import dev.gwunderlabs.workerkt.variable
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json

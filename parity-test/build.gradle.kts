@@ -1,3 +1,3 @@
 plugins {
-    id("dev.gwunderlab.workerkt")
+    id("dev.gwunderlabs.workerkt")
 }

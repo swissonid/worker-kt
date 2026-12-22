@@ -1,4 +1,4 @@
-import dev.gwunderlab.workerkt.*
+import dev.gwunderlabs.workerkt.*
 import kotlin.js.Date
 import kotlin.time.Clock
 import kotlin.time.Instant

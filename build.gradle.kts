@@ -4,6 +4,6 @@ plugins {
 }
 
 subprojects {
-    group = "dev.gwunderlab.workerkt"
+    group = "dev.gwunderlabs.workerkt"
     version = providers.gradleProperty("workerktVersion").get()
 }

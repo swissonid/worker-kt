@@ -1,4 +1,4 @@
-import dev.gwunderlab.workerkt.*
+import dev.gwunderlabs.workerkt.*
 
 /**
  * A port of https://github.com/cloudflare/workers-rs/tree/main/test, with the same routes and answers, so

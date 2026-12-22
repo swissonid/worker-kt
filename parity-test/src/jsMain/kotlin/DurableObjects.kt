@@ -1,4 +1,4 @@
-import dev.gwunderlab.workerkt.*
+import dev.gwunderlabs.workerkt.*
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineStart

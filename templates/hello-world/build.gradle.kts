@@ -1,3 +1,3 @@
 plugins {
-    id("dev.gwunderlab.workerkt") version "0.1.0-SNAPSHOT"
+    id("dev.gwunderlabs.workerkt") version "0.1.0-SNAPSHOT"
 }
