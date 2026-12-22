@@ -80,17 +80,29 @@ public data class VersionMetadata(val id: String, val tag: String, val timestamp
 public class Container internal constructor(private val raw: dynamic) {
     public val running: Boolean get() = raw.running.unsafeCast<Boolean>()
 
-    /** Starts the container without waiting for it to accept connections. */
+    /** The images from the Worker's configuration by name. Empty unless `scheduling_policy` is `durable_object`. */
+    public val images: Map<String, String> get() = jsObjectToStringMap(raw.images)
+
+    /**
+     * Starts the container without waiting for it to accept connections.
+     *
+     * With the scheduling policy `durable_object`, an [image] is needed, usually one of [images], and
+     * [instance] is its size, such as `basic`. Otherwise both come from the configuration.
+     */
     public fun start(
         entrypoint: List<String>? = null,
         env: Map<String, String> = emptyMap(),
         enableInternet: Boolean = false,
+        image: String? = null,
+        instance: String? = null,
     ) {
         raw.start(
             jsObject(
                 "entrypoint" to entrypoint?.toTypedArray(),
                 "env" to env.toJsObject(),
                 "enableInternet" to enableInternet,
+                "image" to image,
+                "instance" to instance,
             ),
         )
     }

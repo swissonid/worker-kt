@@ -3,8 +3,8 @@
   "name": "integration-test",
   "main": "build/worker/index.mjs",
   "compatibility_date": "2026-12-17",
-  // "experimental" is only for inbound UDP, "nodejs_compat" only for the node:net server.
-  "compatibility_flags": ["experimental", "nodejs_compat"],
+  // Only for the node:net server.
+  "compatibility_flags": ["nodejs_compat"],
   "build": { "command": "../gradlew -p ../examples -q :integration-test:buildWorker" },
   "observability": { "enabled": true, "traces": { "enabled": true } },
 

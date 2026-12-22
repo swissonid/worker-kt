@@ -17,8 +17,8 @@ fun app() = routes {
 ```
 
 > **Status: early.** Nothing is published to a Maven repository yet and APIs may still change. The tests
-> run in workerd, the open source Workers runtime. In December 2026 `integration-test` was also run once on
-> Cloudflare itself, without email, Hyperdrive, Secrets Store, containers and inbound TCP and UDP.
+> run in workerd, the open source Workers runtime. In December 2026 they were also run once on
+> Cloudflare itself, except for email, Hyperdrive, and TCP and UDP from the internet.
 
 | Directory | |
 | --- | --- |
@@ -102,13 +102,14 @@ fun app() = ktor {
 | D1, KV, R2, Queues | Tested |
 | Durable Objects: storage, SQL, alarms, transactions, hibernation, RPC | Tested |
 | Service bindings, RPC, static assets | Tested |
-| Rate limiting, Secrets Store, sending email, version metadata, Analytics Engine | Tested with local simulations |
+| Rate limiting, Secrets Store, version metadata, Analytics Engine | Tested |
+| Sending email | Tested with a local simulation |
 | Tracing spans | Tested. The recorded traces were checked on Cloudflare. |
 | Workers AI | Tested with a stand-in locally, and with real models on Cloudflare |
 | Dispatch namespaces | Tested only with a stand-in, as they need Workers for Platforms |
 | Hyperdrive | Credentials and `connect()` tested, not with a database |
 | TCP sockets, TLS, `node:net` servers | Tested |
-| Containers | Tested locally with Docker |
+| Containers | Tested, on Cloudflare with the scheduling policy `durable_object` |
 | `signal`, panic handling, Emscripten, wasm source maps | Not applicable, as they are about WebAssembly |
 | `http` and axum integration | Ktor takes that place |
 | Project templates | One, `templates/hello-world` |

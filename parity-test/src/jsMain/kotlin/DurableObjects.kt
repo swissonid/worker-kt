@@ -161,9 +161,9 @@ class EchoContainer(ctx: DurableObjectState, env: Env) : DurableObject(ctx, env)
 
     init {
         ctx.initialize {
-            if (!container.running) container.start()
+            if (!container.running) container.start(image = container.images["base"])
             var failure: Throwable? = null
-            repeat(10) {
+            repeat(60) {
                 try {
                     // Not /ping as in Rust, because it answers without a body, after which the next request
                     // fails: https://github.com/cloudflare/workerd/issues/7597
@@ -195,7 +195,7 @@ class EchoContainer(ctx: DurableObjectState, env: Env) : DurableObject(ctx, env)
         }
         val signalled = endBy { container.signal(9) }
         val runningAfterSignal = container.running
-        container.start()
+        container.start(image = container.images["base"])
         val destroyed = endBy { container.destroy("no longer needed") }
         Response.json(Lifecycle(signalled, runningAfterSignal, destroyed, container.running))
     }
