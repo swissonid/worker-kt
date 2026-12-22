@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "npm run migrate && wrangler dev",
+    "dev:jvm": "../../gradlew -p .. -q :petclinic:runJvm",
     "migrate": "wrangler d1 migrations apply DB --local",
     "test": "node --test --test-timeout=180000",
     "deploy": "wrangler deploy"

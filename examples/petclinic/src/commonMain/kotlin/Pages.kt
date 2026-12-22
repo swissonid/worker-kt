@@ -33,7 +33,7 @@ private fun HTML.page(menu: Menu?, heading: String, content: MAIN.() -> Unit) {
         }
         footer {
             +"A demo with made-up data that everyone can read and change. Please don't enter anything personal. "
-            +"Kotlin and Ktor on Cloudflare Workers, after "
+            +"Written with Kotlin and Ktor, after "
             a("https://github.com/spring-projects/spring-petclinic") { +"Spring PetClinic" }
             +"."
         }

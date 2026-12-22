@@ -96,8 +96,7 @@ public class D1Result internal constructor(@PublishedApi internal val raw: dynam
 
     public inline fun <reified T> results(): List<T> = results(serializer<T>())
 
-    @PublishedApi
-    internal fun <T> results(deserializer: DeserializationStrategy<T>): List<T> =
+    public fun <T> results(deserializer: DeserializationStrategy<T>): List<T> =
         raw.results.unsafeCast<Array<dynamic>?>().orEmpty().map { decodeRow(deserializer, it) }
 }
 
